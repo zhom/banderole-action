@@ -11,18 +11,21 @@ inputs:
   entry:
     description: The file that starts the app, relative to the project. The default is "main" or "bin" in package.json, then index.js.
     default: ""
+  include:
+    description: Files and directories to pack besides the build directory such as dist, relative to the project, with a space or a new line between them.
+    default: ""
   name:
-    description: The name of the executable. The default is the name in package.json.
+    description: The name of the executable. The default is the name in package.json, without its scope.
     default: ""
   keep-cwd:
     description: "`true` starts the app in the current directory of its user. Use it for a command that reads files of its user."
     default: "false"
   test:
-    description: "Arguments for one test run of the finished executable, for example `--version`. The step fails if the executable fails."
+    description: "Arguments for one test run of the finished executable in the root of the checkout, with spaces between them. The step fails if the executable fails."
     default: ""
   version:
     description: The version of banderole-cli on npm.
-    default: "^0.4.0"
+    default: "^0.5.0"
 outputs:
   executable:
     description: The path of the executable.
@@ -45,6 +48,7 @@ runs:
       env:
         INPUT_PROJECT: ${{ inputs.project }}
         INPUT_ENTRY: ${{ inputs.entry }}
+        INPUT_INCLUDE: ${{ inputs.include }}
         INPUT_NAME: ${{ inputs.name }}
         INPUT_KEEP_CWD: ${{ inputs.keep-cwd }}
         INPUT_TEST: ${{ inputs.test }}

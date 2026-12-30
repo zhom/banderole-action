@@ -25,6 +25,7 @@ jobs:
         uses: ./
         with:
           project: test/npm-command
+          include: templates
           keep-cwd: true
           test: README.md
       - name: Run the executable from the archive

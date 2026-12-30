@@ -11,5 +11,6 @@ jobs:
     uses: ./.github/workflows/release.yml
     with:
       project: test/npm-command
+      include: templates
       keep-cwd: true
       test: README.md

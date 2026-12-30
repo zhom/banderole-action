@@ -17,7 +17,8 @@ jobs:
   executables:
     uses: zhom/banderole-action/.github/workflows/release.yml@v1
     with:
-      test: --version
+      keep-cwd: true # for a command-line tool that reads files of its user
+      test: README.md
 ```
 
 The app starts from "main" in package.json, then "bin", then `index.js`. The names of the archives are `<name>-linux-x64.tar.gz`, `<name>-macos-arm64.tar.gz`, `<name>-windows-x64.zip` and so on. Without a tag, the workflow keeps the archives as artifacts of the run.
@@ -26,10 +27,11 @@ The app starts from "main" in package.json, then "bin", then `index.js`. The nam
 | --- | --- | --- |
 | `project` | `.` | the directory with the package.json of the app |
 | `entry` | "main", "bin" or `index.js` | the file that starts the app, for example `dist/main.js` |
-| `name` | the name in package.json | the name of the executable |
+| `include` | | files and directories to pack besides the build directory, for example `templates locales`. Without it, only the build directory (such as `dist`), package.json and the dependencies are packed |
+| `name` | the name in package.json, without its scope | the name of the executable |
 | `keep-cwd` | `false` | `true` for a command that reads files of its user. The app then starts in the directory of the user |
 | `build` | the "build" script | another build command |
-| `test` | | arguments for one test run of each executable. The job fails if the executable fails |
+| `test` | | arguments for one test run of each executable in the root of the checkout, with spaces between them. Choose a command that does real work: `--version` also passes when a file is missing |
 | `systems` | all six | for example `linux-x64 macos-arm64` |
 
 It uses npm, pnpm or yarn, as the lockfile says, and the Node.js version of `.nvmrc` or `.node-version`. Without one of these files the version is Node.js 22.
@@ -55,7 +57,7 @@ steps:
       path: ${{ steps.bundle.outputs.archive }}
 ```
 
-The inputs are `project`, `entry`, `name`, `keep-cwd` and `test`, as in the table, and `version` for the version of [banderole-cli](https://www.npmjs.com/package/banderole-cli).
+The inputs are `project`, `entry`, `include`, `name`, `keep-cwd` and `test`, as in the table, and `version` for the version of [banderole-cli](https://www.npmjs.com/package/banderole-cli).
 
 | Output | |
 | --- | --- |

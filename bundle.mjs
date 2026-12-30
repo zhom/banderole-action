@@ -53,6 +53,7 @@ const name = input("NAME") || packageName?.split("/").pop() || "app";
 const result = await bundle({
   project,
   entry: input("ENTRY") || undefined,
+  include: input("INCLUDE").split(/\s+/).filter(Boolean),
   output: join(temporary, "executable", windows ? `${name}.exe` : name),
   keepCwd: input("KEEP_CWD") === "true",
 }).catch((error) => fail(error.message));

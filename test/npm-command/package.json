@@ -3,6 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "bin": { "count-words": "cli.js" },
-  "dependencies": { "yargs": "^18.0.0" }
+  "bin": {
+    "count-words": "dist/cli.js"
+  },
+  "dependencies": {
+    "yargs": "^18.0.0"
+  },
+  "scripts": {
+    "build": "node build.js"
+  }
 }
