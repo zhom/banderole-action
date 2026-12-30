@@ -1,0 +1,116 @@
+# A reusable workflow: bundles a Node.js project on each system, and adds the archives to the
+# GitHub release when it runs for a tag.
+name: Release executables
+
+on:
+  workflow_call:
+    inputs:
+      project:
+        description: The directory that contains the package.json of the app.
+        type: string
+        default: "."
+      entry:
+        description: The file that starts the app, relative to the project.
+        type: string
+        default: ""
+      name:
+        description: The name of the executable. The default is the name in package.json.
+        type: string
+        default: ""
+      keep-cwd:
+        description: Start the app in the current directory of its user.
+        type: boolean
+        default: false
+      build:
+        description: The build command. The default is the "build" script, if there is one.
+        type: string
+        default: ""
+      test:
+        description: Arguments for one test run of each executable, for example --version.
+        type: string
+        default: ""
+      systems:
+        description: The systems, with a space between them.
+        type: string
+        default: linux-x64 linux-arm64 macos-x64 macos-arm64 windows-x64 windows-arm64
+
+permissions:
+  contents: read
+
+jobs:
+  systems:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - id: matrix
+        env:
+          SYSTEMS: ${{ inputs.systems }}
+        run: |
+          jq -ncr --arg systems "$SYSTEMS" '
+            {
+              "linux-x64": "ubuntu-latest",
+              "linux-arm64": "ubuntu-24.04-arm",
+              "macos-x64": "macos-15-intel",
+              "macos-arm64": "macos-latest",
+              "windows-x64": "windows-latest",
+              "windows-arm64": "windows-11-arm"
+            } as $runners |
+            [$systems | splits("[\\s,]+") | select(. != "") |
+              { system: ., runner: ($runners[.] // error("Unknown system: \(.)")) }] |
+            "matrix=" + tojson
+          ' >> "$GITHUB_OUTPUT"
+
+  bundle:
+    name: ${{ matrix.system }}
+    needs: systems
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.systems.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: zhom/banderole-action/prepare@v1
+        with:
+          project: ${{ inputs.project }}
+          build: ${{ inputs.build }}
+      - id: bundle
+        uses: zhom/banderole-action@v1
+        with:
+          project: ${{ inputs.project }}
+          entry: ${{ inputs.entry }}
+          name: ${{ inputs.name }}
+          keep-cwd: ${{ inputs.keep-cwd }}
+          test: ${{ inputs.test }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: executable-${{ matrix.system }}
+          path: ${{ steps.bundle.outputs.archive }}
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: bundle
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: executable-*
+          path: archives
+          merge-multiple: true
+      - name: Add the archives to the release
+        working-directory: archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          sha256sum -- * > SHA256SUMS
+          gh release view "$TAG" >/dev/null 2>&1 ||
+            gh release create "$TAG" --verify-tag --generate-notes
+          gh release upload "$TAG" --clobber -- *

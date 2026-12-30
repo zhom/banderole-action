@@ -1,0 +1,31 @@
+name: Prepare a Node.js project
+description: Sets up the Node.js version of the project, installs its dependencies with its package manager and builds it.
+inputs:
+  project:
+    description: The directory that contains the package.json of the app.
+    default: "."
+  build:
+    description: The build command. The default is the "build" script of the project, if there is one.
+    default: ""
+runs:
+  using: composite
+  steps:
+    - id: project
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/prepare.mjs" detect
+      env:
+        INPUT_PROJECT: ${{ inputs.project }}
+    - uses: actions/setup-node@v7
+      with:
+        node-version: ${{ steps.project.outputs.node-version }}
+        package-manager-cache: false
+    - shell: bash
+      run: node "$GITHUB_ACTION_PATH/prepare.mjs" install
+      env:
+        INPUT_PROJECT: ${{ inputs.project }}
+    - shell: bash
+      run: |
+        if [ -n "$BUILD" ]; then eval "$BUILD"; else node "$GITHUB_ACTION_PATH/prepare.mjs" build; fi
+      env:
+        INPUT_PROJECT: ${{ inputs.project }}
+        BUILD: ${{ inputs.build }}

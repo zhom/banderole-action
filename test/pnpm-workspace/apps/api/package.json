@@ -1,0 +1,8 @@
+{
+  "name": "@example/api",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "build": "tsc" },
+  "dependencies": { "@example/greeting": "workspace:*", "fastify": "^5.0.0" },
+  "devDependencies": { "@types/node": "^24.0.0", "typescript": "^7.0.0" }
+}

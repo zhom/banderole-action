@@ -1,0 +1,8 @@
+{
+  "name": "@example/count-words",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "bin": { "count-words": "cli.js" },
+  "dependencies": { "yargs": "^18.0.0" }
+}

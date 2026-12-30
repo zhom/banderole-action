@@ -1,0 +1,15 @@
+# Runs the reusable workflow, which uses the published tag v1.
+name: Test the release workflow
+
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  command:
+    uses: ./.github/workflows/release.yml
+    with:
+      project: test/npm-command
+      keep-cwd: true
+      test: README.md

@@ -1,0 +1,51 @@
+name: Banderole Node.js executable
+description: Makes one executable from a Node.js project, with its dependencies and Node.js, for the system of the runner.
+author: zhom
+branding:
+  icon: package
+  color: red
+inputs:
+  project:
+    description: The directory that contains the package.json of the app.
+    default: "."
+  entry:
+    description: The file that starts the app, relative to the project. The default is "main" or "bin" in package.json, then index.js.
+    default: ""
+  name:
+    description: The name of the executable. The default is the name in package.json.
+    default: ""
+  keep-cwd:
+    description: "`true` starts the app in the current directory of its user. Use it for a command that reads files of its user."
+    default: "false"
+  test:
+    description: "Arguments for one test run of the finished executable, for example `--version`. The step fails if the executable fails."
+    default: ""
+  version:
+    description: The version of banderole-cli on npm.
+    default: "^0.4.0"
+outputs:
+  executable:
+    description: The path of the executable.
+    value: ${{ steps.bundle.outputs.executable }}
+  archive:
+    description: The path of the archive with the executable, a .tar.gz or on Windows a .zip.
+    value: ${{ steps.bundle.outputs.archive }}
+  system:
+    description: "The system of the executable: linux, macos or windows, with -x64 or -arm64."
+    value: ${{ steps.bundle.outputs.system }}
+  bytes:
+    description: The size of the executable in bytes.
+    value: ${{ steps.bundle.outputs.bytes }}
+runs:
+  using: composite
+  steps:
+    - id: bundle
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/bundle.mjs"
+      env:
+        INPUT_PROJECT: ${{ inputs.project }}
+        INPUT_ENTRY: ${{ inputs.entry }}
+        INPUT_NAME: ${{ inputs.name }}
+        INPUT_KEEP_CWD: ${{ inputs.keep-cwd }}
+        INPUT_TEST: ${{ inputs.test }}
+        INPUT_VERSION: ${{ inputs.version }}

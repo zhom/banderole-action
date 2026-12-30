@@ -1,0 +1,72 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  command:
+    name: npm command (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-15-intel, macos-latest, windows-latest, windows-11-arm]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./prepare
+        with:
+          project: test/npm-command
+      - id: bundle
+        uses: ./
+        with:
+          project: test/npm-command
+          keep-cwd: true
+          test: README.md
+      - name: Run the executable from the archive
+        shell: bash
+        env:
+          ARCHIVE: ${{ steps.bundle.outputs.archive }}
+          SYSTEM: ${{ steps.bundle.outputs.system }}
+        run: |
+          mkdir unpacked
+          case "$ARCHIVE" in
+            *.zip) unzip -q "$ARCHIVE" -d unpacked ;;
+            *) tar -xzf "$ARCHIVE" -C unpacked ;;
+          esac
+          [ "$(basename "$ARCHIVE" | sed 's/\.\(zip\|tar\.gz\)$//')" = "count-words-$SYSTEM" ]
+          executable=$(ls -d "$PWD"/unpacked/count-words*)
+          "$executable" README.md | grep -E '^[0-9]+ words in README.md$'
+
+  pnpm-workspace:
+    name: pnpm workspace
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./prepare
+        with:
+          project: test/pnpm-workspace/apps/api
+      - uses: ./
+        with:
+          project: test/pnpm-workspace/apps/api
+          entry: dist/main
+          name: api
+          test: check
+
+  failure:
+    name: A failure names the reason
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: bundle
+        uses: ./
+        continue-on-error: true
+        with:
+          project: test/npm-command
+          entry: gone.js
+      - if: steps.bundle.outcome != 'failure'
+        run: exit 1
