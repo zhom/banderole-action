@@ -34,11 +34,11 @@ jobs:
           SYSTEM: ${{ steps.bundle.outputs.system }}
         run: |
           mkdir unpacked
-          case "$ARCHIVE" in
-            *.zip) unzip -q "$ARCHIVE" -d unpacked ;;
-            *) tar -xzf "$ARCHIVE" -C unpacked ;;
+          case "${ARCHIVE##*[\\/]}" in
+            "count-words-$SYSTEM.zip") "$SYSTEMROOT/System32/tar.exe" -xf "$ARCHIVE" -C unpacked ;;
+            "count-words-$SYSTEM.tar.gz") tar -xzf "$ARCHIVE" -C unpacked ;;
+            *) echo "::error::Unexpected archive $ARCHIVE"; exit 1 ;;
           esac
-          [ "$(basename "$ARCHIVE" | sed 's/\.\(zip\|tar\.gz\)$//')" = "count-words-$SYSTEM" ]
           executable=$(ls -d "$PWD"/unpacked/count-words*)
           "$executable" README.md | grep -E '^[0-9]+ words in README.md$'
 
